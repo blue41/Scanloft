@@ -1,0 +1,1014 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Scanloft</title>
+<style>
+  :root {
+    --bg: #0d0d0f; --surface: #1c1d21; --line: rgba(255,255,255,.09);
+    --text: #f4f4f5; --muted: #9a9ba3; --accent: #ff7a45;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  header {
+    display: flex; align-items: center; gap: 12px; padding: 14px 16px;
+    border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 2;
+  }
+  .brand { font-weight: 700; font-size: 17px; letter-spacing: .2px; }
+  .brand span { color: var(--accent); }
+  #status { margin-left: auto; color: var(--muted); font-size: 13px; }
+  main { padding: 16px; max-width: 1180px; margin: 0 auto; }
+  [hidden] { display: none !important; }
+  button, .button {
+    font: inherit; font-weight: 600; color: var(--text); background: rgba(255,255,255,.09);
+    border: 0; border-radius: 11px; padding: 9px 14px; cursor: pointer; text-decoration: none; display: inline-block;
+  }
+  button:hover, .button:hover { background: rgba(255,255,255,.15); }
+  button:focus-visible, .button:focus-visible, .card:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .primary { background: var(--accent); color: #111; }
+  .primary:hover { background: #ff8f61; }
+
+  /* Access code */
+  #gate { max-width: 380px; margin-top: 12vh; text-align: center; }
+  #gate p { color: var(--muted); }
+  #gate form { display: flex; gap: 8px; margin-top: 18px; }
+  #gate input {
+    flex: 1; min-width: 0; font: 600 18px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 3px; text-align: center;
+    color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 11px; padding: 10px;
+  }
+  #gateError { color: #ffb38f; min-height: 1.4em; margin-top: 10px; }
+
+  /* Library */
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+  .card {
+    background: var(--surface); border-radius: 16px; overflow: hidden; cursor: pointer; text-align: left;
+    padding: 0; border: 0; color: inherit; font: inherit; display: block; width: 100%;
+  }
+  .card:hover { background: #24252a; }
+  .card img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: #15161a; }
+  .card .meta { padding: 10px 12px 12px; }
+  .card .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .sub { color: var(--muted); font-size: 12.5px; }
+  .empty { color: var(--muted); text-align: center; margin-top: 14vh; }
+
+  /* Viewer */
+  #viewer { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; }
+  .stage {
+    position: relative; border-radius: 16px; overflow: hidden; min-height: 320px; height: calc(100vh - 110px);
+    background: linear-gradient(#21242b, #0a0a0c);
+  }
+  canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  .overlay { position: absolute; left: 12px; top: 12px; display: flex; gap: 8px; }
+  .hint { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; color: var(--muted); font-size: 12.5px; pointer-events: none; }
+  #labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .tag {
+    position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); white-space: nowrap;
+    font: 700 11.5px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-variant-numeric: tabular-nums; padding: 4px 7px; border-radius: 999px; color: #fff; background: rgba(0,0,0,.72);
+  }
+  .tag.measurement { background: var(--accent); color: #111; }
+  .tag.item { background: #fff; color: #111; }
+  .tag.wall { background: rgba(31,82,128,.92); }
+  button.on { background: var(--accent); color: #111; }
+  #message { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); pointer-events: none; padding: 20px; text-align: center; }
+  aside h1 { font-size: 20px; margin: 4px 0 2px; overflow-wrap: anywhere; }
+  aside h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 20px 0 8px; font-weight: 600; }
+  .kind { color: var(--muted); font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 12px; overflow: hidden; }
+  td { padding: 9px 12px; border-top: 1px solid var(--line); vertical-align: top; }
+  tr:first-child td { border-top: 0; }
+  td:last-child { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .downloads { display: flex; flex-wrap: wrap; gap: 8px; }
+  @media (max-width: 820px) {
+    #viewer { grid-template-columns: 1fr; }
+    .stage { height: 62vh; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Scan<span>loft</span></div>
+  <div id="status"></div>
+</header>
+
+<main id="gate" hidden>
+  <h1>Enter access code</h1>
+  <p>Open Scanloft on the phone, choose Web Viewer, and type the six-character code shown there.</p>
+  <form id="gateForm">
+    <input id="gateInput" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="12" aria-label="Access code">
+    <button class="primary" type="submit">Open</button>
+  </form>
+  <div id="gateError" role="alert"></div>
+</main>
+
+<main id="library" hidden>
+  <div id="grid"></div>
+  <p class="empty" id="empty" hidden>No captures yet. Scan something in Scanloft and it will appear here.</p>
+</main>
+
+<main id="viewer" hidden>
+  <div class="stage">
+    <canvas id="gl" aria-label="3D model. Drag to rotate, scroll or pinch to zoom."></canvas>
+    <div id="labels" aria-hidden="true"></div>
+    <div id="message"></div>
+    <div class="overlay">
+      <button id="back" type="button">‹ Captures</button>
+      <button id="reset" type="button">Reset view</button>
+      <button id="sizes" type="button" class="on" aria-pressed="true">Sizes</button>
+    </div>
+    <div class="hint">Drag to rotate · scroll or pinch to zoom · right-drag or two fingers to move</div>
+  </div>
+  <aside>
+    <div class="kind" id="vKind"></div>
+    <h1 id="vName"></h1>
+    <h2>Model</h2>
+    <table id="vStats"></table>
+    <div id="vRoom"></div>
+    <h2>Download</h2>
+    <div class="downloads" id="vDownloads"></div>
+  </aside>
+</main>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const key = new URLSearchParams(location.search).get("k") || "";
+const withKey = (path) => path + "?k=" + encodeURIComponent(key);
+let captures = [];
+let pollTimer = null;
+
+// ---------- formatting ----------
+function length(m) {
+  if (!isFinite(m)) return "–";
+  return m < 1 ? (m * 100).toFixed(1) + " cm" : m.toFixed(2) + " m";
+}
+function count(n) {
+  if (n >= 1e6) return (n / 1e6).toFixed(1) + "M";
+  if (n >= 1e4) return Math.round(n / 1e3) + "k";
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + "k";
+  return String(n);
+}
+function bytes(n) {
+  if (n >= 1e6) return (n / 1e6).toFixed(1) + " MB";
+  if (n >= 1e3) return Math.round(n / 1e3) + " KB";
+  return n + " bytes";
+}
+function el(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+function row(table, label, value) {
+  const tr = el("tr");
+  tr.append(el("td", label), el("td", value));
+  table.append(tr);
+}
+
+// ---------- screens ----------
+function show(name) {
+  for (const id of ["gate", "library", "viewer"]) $(id).hidden = id !== name;
+}
+
+async function loadLibrary() {
+  let response;
+  try {
+    response = await fetch(withKey("/api/captures"));
+  } catch (error) {
+    $("status").textContent = "Phone not reachable. Keep Scanloft open on it.";
+    return false;
+  }
+  if (response.status === 401) {
+    show("gate");
+    $("gateError").textContent = key ? "That code is not valid. Check the one shown in Scanloft now." : "";
+    $("gateInput").focus();
+    return false;
+  }
+  if (!response.ok) {
+    $("status").textContent = "The phone returned an error (" + response.status + ").";
+    return false;
+  }
+  captures = await response.json();
+  $("status").textContent = captures.length + (captures.length === 1 ? " capture" : " captures");
+  return true;
+}
+
+function renderGrid() {
+  const grid = $("grid");
+  grid.replaceChildren();
+  for (const capture of captures) {
+    const card = el("button", undefined, "card");
+    card.type = "button";
+    const img = el("img");
+    img.alt = "";
+    img.loading = "lazy";
+    img.src = withKey("/thumb/" + capture.id);
+    const meta = el("div", undefined, "meta");
+    meta.append(el("div", capture.name, "name"),
+                el("div", capture.kind + " · " + count(capture.triangleCount) + " triangles", "sub"));
+    card.append(img, meta);
+    card.addEventListener("click", () => { location.hash = "#/c/" + capture.id; });
+    grid.append(card);
+  }
+  $("empty").hidden = captures.length > 0;
+}
+
+function route() {
+  const match = location.hash.match(/^#\/c\/([0-9A-Fa-f-]{36})$/);
+  const capture = match && captures.find((c) => c.id.toLowerCase() === match[1].toLowerCase());
+  if (capture) {
+    openCapture(capture);
+  } else {
+    viewer.clear();
+    renderGrid();
+    show("library");
+    document.title = "Scanloft";
+  }
+}
+
+function openCapture(capture) {
+  show("viewer");
+  document.title = capture.name + " · Scanloft";
+  $("vName").textContent = capture.name;
+  $("vKind").textContent = capture.kind + " capture · " + new Date(capture.createdAt).toLocaleDateString();
+
+  const stats = $("vStats");
+  stats.replaceChildren();
+  row(stats, "Size (W × H × D)", capture.size.map(length).join(" × "));
+  row(stats, "Triangles", count(capture.triangleCount));
+  row(stats, "Vertices", count(capture.vertexCount));
+  row(stats, "File on phone", bytes(capture.byteCount));
+
+  const room = $("vRoom");
+  room.replaceChildren();
+  if (capture.room) renderRoom(room, capture.room);
+
+  const downloads = $("vDownloads");
+  downloads.replaceChildren();
+  for (const format of capture.formats) {
+    const link = el("a", format.toUpperCase(), "button");
+    link.href = withKey("/export/" + capture.id + "/" + format);
+    link.setAttribute("download", "");
+    downloads.append(link);
+  }
+  viewer.load(capture);
+}
+
+function renderRoom(container, room) {
+  container.append(el("h2", "Room dimensions"));
+  const summary = el("table");
+  if (room.floorArea != null) row(summary, "Floor area", room.floorArea.toFixed(2) + " m²");
+  if (room.ceilingHeight != null) row(summary, "Ceiling height", length(room.ceilingHeight));
+  if (room.wallLength != null) row(summary, "Total wall length", length(room.wallLength));
+  if (summary.children.length) container.append(summary);
+  const groups = [["Walls", room.walls], ["Doors", room.doors], ["Windows", room.windows],
+                  ["Openings", room.openings], ["Furniture", room.furniture]];
+  for (const [title, items] of groups) {
+    if (!items || !items.length) continue;
+    container.append(el("h2", title));
+    const table = el("table");
+    for (const item of items) {
+      const parts = [item.width];
+      if (item.depth != null) parts.push(item.depth);
+      parts.push(item.height);
+      row(table, item.label, parts.map(length).join(" × "));
+    }
+    container.append(table);
+  }
+}
+
+// ---------- PLY ----------
+// Reads binary little-endian PLY, the format Scanloft stores mesh scans in.
+function parsePLY(buffer) {
+  const data = new Uint8Array(buffer);
+  const marker = "end_header\n";
+  let end = -1;
+  outer: for (let i = 0; i + marker.length <= Math.min(data.length, 65536); i++) {
+    for (let j = 0; j < marker.length; j++) if (data[i + j] !== marker.charCodeAt(j)) continue outer;
+    end = i;
+    break;
+  }
+  if (end < 0) throw new Error("Not a PLY file");
+  const header = new TextDecoder("ascii").decode(data.subarray(0, end)).split(/\r?\n/);
+  if (header[0].trim() !== "ply") throw new Error("Not a PLY file");
+
+  const sizes = { char: 1, uchar: 1, int8: 1, uint8: 1, short: 2, ushort: 2, int16: 2, uint16: 2,
+                  int: 4, uint: 4, int32: 4, uint32: 4, float: 4, float32: 4, double: 8, float64: 8 };
+  const elements = [];
+  for (const line of header) {
+    const p = line.trim().split(/\s+/);
+    if (p[0] === "format" && p[1] !== "binary_little_endian") throw new Error("Unsupported PLY format " + p[1]);
+    if (p[0] === "element") elements.push({ name: p[1], count: Number(p[2]), props: [] });
+    if (p[0] === "property" && elements.length) {
+      const current = elements[elements.length - 1];
+      if (p[1] === "list") current.props.push({ list: p[2], type: p[3], name: p[4] });
+      else current.props.push({ type: p[1], name: p[2] });
+    }
+  }
+  const view = new DataView(buffer, end + marker.length);
+  let offset = 0;
+  function read(type) {
+    const size = sizes[type];
+    if (!size) throw new Error("Unsupported PLY type " + type);
+    let value;
+    switch (type) {
+      case "char": case "int8": value = view.getInt8(offset); break;
+      case "uchar": case "uint8": value = view.getUint8(offset); break;
+      case "short": case "int16": value = view.getInt16(offset, true); break;
+      case "ushort": case "uint16": value = view.getUint16(offset, true); break;
+      case "int": case "int32": value = view.getInt32(offset, true); break;
+      case "uint": case "uint32": value = view.getUint32(offset, true); break;
+      case "float": case "float32": value = view.getFloat32(offset, true); break;
+      default: value = view.getFloat64(offset, true);
+    }
+    offset += size;
+    return value;
+  }
+
+  let positions = null, normals = null, colors = null, hasNormals = false, hasColors = false;
+  const indices = [];
+  for (const element of elements) {
+    if (element.name === "vertex") {
+      positions = new Float32Array(element.count * 3);
+      normals = new Float32Array(element.count * 3);
+      colors = new Float32Array(element.count * 3).fill(0.76);
+      const slot = { x: [positions, 0], y: [positions, 1], z: [positions, 2],
+                     nx: [normals, 0], ny: [normals, 1], nz: [normals, 2],
+                     red: [colors, 0], green: [colors, 1], blue: [colors, 2] };
+      hasNormals = element.props.some((p) => p.name === "nx");
+      hasColors = element.props.some((p) => p.name === "red");
+      for (let v = 0; v < element.count; v++) {
+        for (const prop of element.props) {
+          if (prop.list) { const n = read(prop.list); for (let k = 0; k < n; k++) read(prop.type); continue; }
+          const value = read(prop.type);
+          const target = slot[prop.name];
+          if (!target) continue;
+          const isColor = target[0] === colors;
+          target[0][v * 3 + target[1]] = isColor && sizes[prop.type] === 1 ? value / 255 : value;
+        }
+      }
+    } else {
+      for (let f = 0; f < element.count; f++) {
+        for (const prop of element.props) {
+          if (!prop.list) { read(prop.type); continue; }
+          const n = read(prop.list);
+          const polygon = [];
+          for (let k = 0; k < n; k++) polygon.push(read(prop.type));
+          if (element.name !== "face") continue;
+          for (let k = 1; k + 1 < n; k++) indices.push(polygon[0], polygon[k], polygon[k + 1]);
+        }
+      }
+    }
+  }
+  if (!positions) throw new Error("The model has no vertices");
+  const mesh = { positions, normals, colors, indices: new Uint32Array(indices), hasColors };
+  if (!hasNormals) computeNormals(mesh);
+  return mesh;
+}
+
+function computeNormals(mesh) {
+  const p = mesh.positions, n = mesh.normals, idx = mesh.indices;
+  n.fill(0);
+  for (let i = 0; i + 2 < idx.length; i += 3) {
+    const a = idx[i] * 3, b = idx[i + 1] * 3, c = idx[i + 2] * 3;
+    const ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2];
+    const vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2];
+    const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+    for (const o of [a, b, c]) { n[o] += x; n[o + 1] += y; n[o + 2] += z; }
+  }
+  for (let i = 0; i < n.length; i += 3) {
+    const l = Math.hypot(n[i], n[i + 1], n[i + 2]) || 1;
+    n[i] /= l; n[i + 1] /= l; n[i + 2] /= l;
+  }
+}
+
+// ---------- matrices (column-major, right-handed, like the app) ----------
+function perspective(fovY, aspect, near, far) {
+  const f = 1 / Math.tan(fovY / 2), m = new Float32Array(16);
+  m[0] = f / aspect; m[5] = f; m[10] = (far + near) / (near - far); m[11] = -1; m[14] = 2 * far * near / (near - far);
+  return m;
+}
+function lookAt(eye, target, up) {
+  let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2];
+  let l = Math.hypot(zx, zy, zz) || 1; zx /= l; zy /= l; zz /= l;
+  let xx = up[1] * zz - up[2] * zy, xy = up[2] * zx - up[0] * zz, xz = up[0] * zy - up[1] * zx;
+  l = Math.hypot(xx, xy, xz) || 1; xx /= l; xy /= l; xz /= l;
+  const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+  return new Float32Array([xx, yx, zx, 0, xy, yy, zy, 0, xz, yz, zz, 0,
+    -(xx * eye[0] + xy * eye[1] + xz * eye[2]), -(yx * eye[0] + yy * eye[1] + yz * eye[2]), -(zx * eye[0] + zy * eye[1] + zz * eye[2]), 1]);
+}
+function multiply(a, b) {
+  const m = new Float32Array(16);
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
+    let s = 0;
+    for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k];
+    m[c * 4 + r] = s;
+  }
+  return m;
+}
+
+// ---------- WebGL viewer ----------
+const viewer = (() => {
+  const canvas = $("gl");
+  const gl = canvas.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: false });
+  let program = null, vao = null, buffers = [], indexCount = 0, loadToken = 0, dirty = false;
+  let lineProgram = null, photoProgram = null, overlay = null, overlayGL = null, showSizes = true;
+  let skin = null; // the scan's photo texture, when it has one
+  const labelLayer = $("labels");
+  // Line colours by kind, and the fill colours items cycle through: the same as in the app.
+  const LINE_COLORS = { bounds: [1, 1, 1, 0.8], wall: [0.55, 0.82, 1, 1], item: [1, 1, 1, 0.95], measurement: [1, 0.48, 0.27, 1] };
+  const ITEM_COLORS = [[0.30, 0.72, 0.95], [0.62, 0.85, 0.38], [0.98, 0.80, 0.30], [0.80, 0.55, 0.95], [0.98, 0.52, 0.62]];
+  const LABEL_RANK = { measurement: 0, item: 1, wall: 2, bounds: 3 };
+  const camera = { yaw: 0, pitch: 0, distance: 1, target: [0, 0, 0], radius: 1, home: null };
+  const FOV = 38 * Math.PI / 180;
+
+  function message(text) { $("message").textContent = text || ""; }
+
+  function setup() {
+    const vs = `#version 300 es
+      in vec3 aPosition; in vec3 aNormal; in vec3 aColor;
+      uniform mat4 uViewProjection; uniform mat4 uView;
+      out vec3 vNormal; out vec3 vColor;
+      void main() {
+        vNormal = mat3(uView) * aNormal;
+        vColor = aColor;
+        gl_Position = uViewProjection * vec4(aPosition, 1.0);
+      }`;
+    // Same look as the app: diffuse shading from a light that travels with the camera,
+    // computed in linear light. Stored colours are sRGB.
+    const fs = `#version 300 es
+      precision highp float;
+      in vec3 vNormal; in vec3 vColor;
+      uniform float uAlpha; uniform float uFlat;
+      out vec4 outColor;
+      void main() {
+        vec3 n = normalize(vNormal);
+        float diffuse = max(abs(dot(n, normalize(vec3(0.25, 0.35, 1.0)))) * uFlat + dot(n, normalize(vec3(0.25, 0.35, 1.0))) * (1.0 - uFlat), 0.0);
+        vec3 lit = pow(vColor, vec3(2.2)) * (0.40 + 0.56 * diffuse);
+        outColor = vec4(pow(lit, vec3(1.0 / 2.2)), uAlpha);
+      }`;
+    function compile(type, source) {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+      return shader;
+    }
+    program = gl.createProgram();
+    gl.attachShader(program, compile(gl.VERTEX_SHADER, vs));
+    gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fs));
+    gl.bindAttribLocation(program, 0, "aPosition");
+    gl.bindAttribLocation(program, 1, "aNormal");
+    gl.bindAttribLocation(program, 2, "aColor");
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+
+    lineProgram = gl.createProgram();
+    gl.attachShader(lineProgram, compile(gl.VERTEX_SHADER, `#version 300 es
+      in vec3 aPosition; uniform mat4 uViewProjection;
+      void main() { gl_Position = uViewProjection * vec4(aPosition, 1.0); }`));
+    gl.attachShader(lineProgram, compile(gl.FRAGMENT_SHADER, `#version 300 es
+      precision highp float; uniform vec4 uColor; out vec4 outColor;
+      void main() { outColor = uColor; }`));
+    gl.bindAttribLocation(lineProgram, 0, "aPosition");
+    gl.linkProgram(lineProgram);
+    if (!gl.getProgramParameter(lineProgram, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(lineProgram));
+
+    // Items made from a photo: a solid covered by the picture, placed by position and turn.
+    photoProgram = gl.createProgram();
+    gl.attachShader(photoProgram, compile(gl.VERTEX_SHADER, `#version 300 es
+      in vec3 aPosition; in vec3 aNormal; in vec2 aUV;
+      uniform mat4 uViewProjection; uniform mat4 uView; uniform vec4 uPlace;
+      // "centroid": with smoothing on, a pixel on a triangle's edge is sampled inside the
+      // triangle, so it never reads past the edge of that triangle's patch of the texture.
+      out vec3 vNormal; centroid out vec2 vUV;
+      vec3 turn(vec3 p) { float c = cos(uPlace.w), s = sin(uPlace.w); return vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c); }
+      void main() {
+        vNormal = mat3(uView) * turn(aNormal);
+        vUV = aUV;
+        gl_Position = uViewProjection * vec4(turn(aPosition) + uPlace.xyz, 1.0);
+      }`));
+    gl.attachShader(photoProgram, compile(gl.FRAGMENT_SHADER, `#version 300 es
+      precision highp float;
+      in vec3 vNormal; centroid in vec2 vUV; uniform sampler2D uTexture; out vec4 outColor;
+      void main() {
+        float diffuse = max(dot(normalize(vNormal), normalize(vec3(0.25, 0.35, 1.0))), 0.0);
+        vec3 lit = pow(texture(uTexture, vUV).rgb, vec3(2.2)) * (0.40 + 0.56 * diffuse);
+        outColor = vec4(pow(lit, vec3(1.0 / 2.2)), 1.0);
+      }`));
+    gl.bindAttribLocation(photoProgram, 0, "aPosition");
+    gl.bindAttribLocation(photoProgram, 1, "aNormal");
+    gl.bindAttribLocation(photoProgram, 2, "aUV");
+    gl.linkProgram(photoProgram);
+    if (!gl.getProgramParameter(photoProgram, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(photoProgram));
+  }
+
+  // ----- measurements and items drawn over the model -----
+  function releaseOverlay() {
+    if (overlayGL) {
+      for (const part of [...overlayGL.lines, overlayGL.items]) {
+        if (!part) continue;
+        for (const buffer of part.buffers) gl.deleteBuffer(buffer);
+        gl.deleteVertexArray(part.vao);
+      }
+      for (const photo of overlayGL.photos) {
+        for (const buffer of photo.buffers) gl.deleteBuffer(buffer);
+        gl.deleteVertexArray(photo.vao);
+        gl.deleteTexture(photo.texture);
+      }
+    }
+    overlayGL = null;
+    overlay = null;
+    labelLayer.replaceChildren();
+  }
+
+  function makeArrays(arrays) {
+    const vertexArray = gl.createVertexArray(), made = [];
+    gl.bindVertexArray(vertexArray);
+    arrays.forEach((array, location) => {
+      const buffer = gl.createBuffer();
+      made.push(buffer);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(array), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(location);
+      gl.vertexAttribPointer(location, 3, gl.FLOAT, false, 0, 0);
+    });
+    gl.bindVertexArray(null);
+    return { vao: vertexArray, buffers: made, count: arrays[0].length / 3 };
+  }
+
+  // The eight corners of an item, in the same order the app uses:
+  // bit 0 of the index selects +x, bit 1 +z, bit 2 the top.
+  function itemCorners(item) {
+    const c = Math.cos(item.yaw || 0), s = Math.sin(item.yaw || 0), out = [];
+    for (let i = 0; i < 8; i++) {
+      const x = (i & 1 ? 0.5 : -0.5) * item.size[0], z = (i & 2 ? 0.5 : -0.5) * item.size[2], y = i & 4 ? item.size[1] : 0;
+      out.push([item.position[0] + x * c + z * s, item.position[1] + y, item.position[2] - x * s + z * c]);
+    }
+    return out;
+  }
+
+  // Fetches a photo item's solid and picture from the phone. The solid arrives as two counts
+  // (vertices, indices) followed by positions, normals, texture coordinates and indices.
+  async function loadPhotoItem(captureId, item, target) {
+    try {
+      const response = await fetch(withKey("/itemmesh/" + captureId + "/" + item.id));
+      if (!response.ok) return;
+      const buffer = await response.arrayBuffer(), header = new DataView(buffer);
+      const vertexCount = header.getUint32(0, true), indexCount = header.getUint32(4, true);
+      if (buffer.byteLength !== 8 + vertexCount * 32 + indexCount * 4) return;
+      const image = new Image();
+      image.src = withKey("/itemphoto/" + captureId + "/" + item.id);
+      await image.decode();
+      if (overlayGL !== target) return; // another capture was opened meanwhile
+
+      const vertexArray = gl.createVertexArray(), made = [];
+      gl.bindVertexArray(vertexArray);
+      [[8, 3], [8 + vertexCount * 12, 3], [8 + vertexCount * 24, 2]].forEach(([offset, width], location) => {
+        const data = gl.createBuffer();
+        made.push(data);
+        gl.bindBuffer(gl.ARRAY_BUFFER, data);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(buffer, offset, vertexCount * width), gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(location);
+        gl.vertexAttribPointer(location, width, gl.FLOAT, false, 0, 0);
+      });
+      const elements = gl.createBuffer();
+      made.push(elements);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, elements);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(buffer, 8 + vertexCount * 32, indexCount), gl.STATIC_DRAW);
+      gl.bindVertexArray(null);
+
+      // The first row of the picture is the top of the photo, which is where v = 0 points.
+      const texture = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      target.photos.push({ vao: vertexArray, buffers: made, texture, count: indexCount,
+                           place: [item.position[0], item.position[1], item.position[2], item.yaw || 0] });
+      invalidate();
+    } catch (error) { /* the outline and sizes still show without the picture */ }
+  }
+
+  function setOverlay(data, captureId) {
+    releaseOverlay();
+    overlay = data;
+    overlayGL = { lines: [], items: null, photos: [] };
+    for (const kind of Object.keys(LINE_COLORS)) {
+      const points = [];
+      for (const line of data.lines) if (line.kind === kind) points.push(...line.a, ...line.b);
+      if (points.length) overlayGL.lines.push(Object.assign(makeArrays([points]), { kind }));
+    }
+    const positions = [], normals = [], colors = [];
+    const faces = [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]];
+    data.items.forEach((item, index) => {
+      if (item.photo) { loadPhotoItem(captureId, item, overlayGL); return; }
+      const corners = itemCorners(item), color = ITEM_COLORS[index % ITEM_COLORS.length];
+      for (const face of faces) {
+        const [a, b, c, d] = face.map((i) => corners[i]);
+        const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+        const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+        const l = Math.hypot(...n) || 1;
+        for (const corner of [a, b, c, a, c, d]) {
+          positions.push(...corner);
+          normals.push(n[0] / l, n[1] / l, n[2] / l);
+          colors.push(...color);
+        }
+      }
+    });
+    if (positions.length) overlayGL.items = makeArrays([positions, normals, colors]);
+    invalidate();
+  }
+
+  function drawOverlay(viewProjection, view, width, height) {
+    if (!overlay || !overlayGL) { labelLayer.replaceChildren(); return; }
+    const visible = (kind) => showSizes || (kind !== "bounds" && kind !== "wall");
+
+    if (overlayGL.photos.length) {
+      // Solid, like the model itself.
+      gl.useProgram(photoProgram);
+      gl.uniformMatrix4fv(gl.getUniformLocation(photoProgram, "uViewProjection"), false, viewProjection);
+      gl.uniformMatrix4fv(gl.getUniformLocation(photoProgram, "uView"), false, view);
+      gl.uniform1i(gl.getUniformLocation(photoProgram, "uTexture"), 0);
+      gl.activeTexture(gl.TEXTURE0);
+      for (const photo of overlayGL.photos) {
+        gl.uniform4fv(gl.getUniformLocation(photoProgram, "uPlace"), photo.place);
+        gl.bindTexture(gl.TEXTURE_2D, photo.texture);
+        gl.bindVertexArray(photo.vao);
+        gl.drawElements(gl.TRIANGLES, photo.count, gl.UNSIGNED_INT, 0);
+      }
+    }
+
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    if (overlayGL.items) {
+      // Translucent boxes: seen from every side, and they do not hide what is behind them.
+      gl.disable(gl.CULL_FACE);
+      gl.depthMask(false);
+      gl.useProgram(program);
+      gl.uniform1f(gl.getUniformLocation(program, "uAlpha"), 0.5);
+      gl.uniform1f(gl.getUniformLocation(program, "uFlat"), 1);
+      gl.bindVertexArray(overlayGL.items.vao);
+      gl.drawArrays(gl.TRIANGLES, 0, overlayGL.items.count);
+      gl.depthMask(true);
+    }
+    // Lines are drawn over everything, as in the app, so a measurement is never hidden by a wall.
+    gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(lineProgram);
+    gl.uniformMatrix4fv(gl.getUniformLocation(lineProgram, "uViewProjection"), false, viewProjection);
+    for (const part of overlayGL.lines) {
+      if (!visible(part.kind)) continue;
+      gl.uniform4fv(gl.getUniformLocation(lineProgram, "uColor"), LINE_COLORS[part.kind]);
+      gl.bindVertexArray(part.vao);
+      gl.drawArrays(gl.LINES, 0, part.count);
+    }
+    gl.bindVertexArray(null);
+    gl.disable(gl.BLEND);
+
+    // Labels are HTML placed over the canvas, so the text stays sharp at any zoom.
+    const cssWidth = canvas.clientWidth, cssHeight = canvas.clientHeight;
+    const project = (p) => {
+      const m = viewProjection;
+      const x = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13];
+      const w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
+      if (w <= 1e-6) return null; // behind the camera
+      return [(x / w * 0.5 + 0.5) * cssWidth, (1 - (y / w * 0.5 + 0.5)) * cssHeight];
+    };
+    const ranked = overlay.labels.map((label, index) => ({ label, index })).filter((e) => visible(e.label.kind)).sort((p, q) => {
+      const rp = LABEL_RANK[p.label.kind], rq = LABEL_RANK[q.label.kind];
+      if (rp !== rq) return rp - rq;
+      if ((p.label.text != null) !== (q.label.text != null)) return p.label.text != null ? -1 : 1;
+      return p.index - q.index;
+    });
+    const taken = [], nodes = [];
+    for (const { label } of ranked) {
+      const point = project(label.position);
+      if (!point || point[0] < -40 || point[1] < -20 || point[0] > cssWidth + 40 || point[1] > cssHeight + 20) continue;
+      if (label.a && label.b) {
+        const a = project(label.a), b = project(label.b);
+        if (!a || !b || Math.hypot(a[0] - b[0], a[1] - b[1]) <= 30) continue; // too short on screen to label
+      } else {
+        point[1] -= 16;
+      }
+      const text = label.text != null ? label.text : length(label.length);
+      const w = text.length * 6.6 + 14, rect = [point[0] - w / 2, point[1] - 10, point[0] + w / 2, point[1] + 10];
+      if (taken.some((t) => rect[0] < t[2] && rect[2] > t[0] && rect[1] < t[3] && rect[3] > t[1])) continue;
+      taken.push(rect);
+      const node = el("div", text, "tag " + label.kind);
+      node.style.left = point[0] + "px";
+      node.style.top = point[1] + "px";
+      nodes.push(node);
+    }
+    labelLayer.replaceChildren(...nodes);
+  }
+
+  function releaseSkin() {
+    if (!skin) return;
+    for (const buffer of skin.buffers) gl.deleteBuffer(buffer);
+    gl.deleteVertexArray(skin.vao);
+    for (const texture of skin.textures) gl.deleteTexture(texture);
+    skin = null;
+  }
+
+  // Draws the scan with its photo texture instead of per-point colour. The layout file says
+  // which of the model's points each drawn vertex is and where it sits on its texture page;
+  // a point on a join between two pieces of picture is drawn once for each side. Either
+  // the whole texture is used or none of it.
+  async function loadSkin(capture, mesh, token) {
+    try {
+      const response = await fetch(withKey("/skin/" + capture.id));
+      if (!response.ok) return;
+      const data = await response.arrayBuffer();
+      if (data.byteLength < 16) return;
+      const head = new DataView(data);
+      if (head.getUint32(0, true) !== 0x58544c53 || head.getUint32(4, true) !== 2) return;
+      const count = head.getUint32(8, true), pageCount = head.getUint32(12, true);
+      if (pageCount < 1 || pageCount !== capture.texturePages || data.byteLength < 16 + pageCount * 4) return;
+      const sizes = [];
+      for (let page = 0; page < pageCount; page++) sizes.push(head.getUint32(16 + page * 4, true));
+      const total = sizes.reduce((sum, size) => sum + size, 0);
+      let offset = 16 + pageCount * 4;
+      if (data.byteLength !== offset + count * 12 + total * 4 || total !== mesh.indices.length) return;
+      const sources = new Uint32Array(data, offset, count);
+      offset += count * 4;
+      const uvs = new Float32Array(data, offset, count * 2);
+      offset += count * 8;
+      const indices = new Uint32Array(data, offset, total);
+
+      const points = mesh.positions.length / 3;
+      const positions = new Float32Array(count * 3), normals = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        const v = sources[i];
+        if (v >= points) return;
+        positions.set(mesh.positions.subarray(v * 3, v * 3 + 3), i * 3);
+        normals.set(mesh.normals.subarray(v * 3, v * 3 + 3), i * 3);
+      }
+      for (let i = 0; i < total; i++) if (indices[i] >= count) return;
+
+      const images = await Promise.all(sizes.map((size, page) => {
+        const image = new Image();
+        image.src = withKey("/texture/" + capture.id + "/" + page);
+        return image.decode().then(() => image);
+      }));
+      if (token !== loadToken) return;
+      const limit = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+      if (images.some((image) => Math.max(image.naturalWidth, image.naturalHeight) > limit)) return;
+
+      const vertexArray = gl.createVertexArray(), made = [];
+      gl.bindVertexArray(vertexArray);
+      [[positions, 3], [normals, 3], [uvs, 2]].forEach(([array, width], location) => {
+        const buffer = gl.createBuffer();
+        made.push(buffer);
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, array, gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(location);
+        gl.vertexAttribPointer(location, width, gl.FLOAT, false, 0, 0);
+      });
+      const elements = gl.createBuffer();
+      made.push(elements);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, elements);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
+      gl.bindVertexArray(null);
+
+      // Patches are continuous pieces of photos with a padded border, so smoothing for
+      // distant views is safe and stops fine detail from shimmering.
+      const textures = images.map((image) => {
+        const texture = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        return texture;
+      });
+      // One run of triangles per page, drawn with that page's picture.
+      const parts = [];
+      let first = 0;
+      sizes.forEach((size, page) => {
+        if (size > 0) parts.push({ texture: textures[page], first, count: size });
+        first += size;
+      });
+      releaseSkin();
+      skin = { vao: vertexArray, buffers: made, textures, parts };
+      invalidate();
+    } catch (error) { /* keep the per-point colours */ }
+  }
+
+  function release() {
+    releaseSkin();
+    for (const buffer of buffers) gl.deleteBuffer(buffer);
+    buffers = [];
+    if (vao) gl.deleteVertexArray(vao);
+    vao = null;
+    indexCount = 0;
+  }
+
+  function upload(mesh) {
+    release();
+    vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    [mesh.positions, mesh.normals, mesh.colors].forEach((array, location) => {
+      const buffer = gl.createBuffer();
+      buffers.push(buffer);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, array, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(location);
+      gl.vertexAttribPointer(location, 3, gl.FLOAT, false, 0, 0);
+    });
+    const elements = gl.createBuffer();
+    buffers.push(elements);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, elements);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
+    gl.bindVertexArray(null);
+    indexCount = mesh.indices.length;
+
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < mesh.positions.length; i += 3) for (let k = 0; k < 3; k++) {
+      const value = mesh.positions[i + k];
+      if (value < lo[k]) lo[k] = value;
+      if (value > hi[k]) hi[k] = value;
+    }
+    camera.target = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
+    camera.radius = Math.max(Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2, 1e-4);
+    // The app's default framing: slightly to the right of and above the model.
+    const direction = [0.62, 0.48, 1], l = Math.hypot(...direction);
+    camera.yaw = Math.atan2(direction[0], direction[2]);
+    camera.pitch = Math.asin(direction[1] / l);
+    camera.distance = camera.radius / Math.sin(FOV / 2) * 1.05;
+    camera.home = { yaw: camera.yaw, pitch: camera.pitch, distance: camera.distance, target: camera.target.slice() };
+    invalidate();
+  }
+
+  function invalidate() {
+    if (dirty) return;
+    dirty = true;
+    requestAnimationFrame(draw);
+  }
+
+  function draw() {
+    dirty = false;
+    const scale = Math.min(window.devicePixelRatio || 1, 2);
+    const width = Math.max(1, Math.round(canvas.clientWidth * scale));
+    const height = Math.max(1, Math.round(canvas.clientHeight * scale));
+    if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+    gl.viewport(0, 0, width, height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    if (!indexCount) { labelLayer.replaceChildren(); return; }
+
+    const aspect = width / height;
+    // Fit the model to the narrower side, so it is never cropped in portrait.
+    const fovY = aspect >= 1 ? FOV : 2 * Math.atan(Math.tan(FOV / 2) / aspect);
+    const cp = Math.cos(camera.pitch);
+    const eye = [camera.target[0] + camera.distance * cp * Math.sin(camera.yaw),
+                 camera.target[1] + camera.distance * Math.sin(camera.pitch),
+                 camera.target[2] + camera.distance * cp * Math.cos(camera.yaw)];
+    const near = Math.max(camera.radius * 0.004, camera.distance - camera.radius * 2);
+    const view = lookAt(eye, camera.target, [0, 1, 0]);
+    const projection = perspective(fovY, aspect, near, camera.distance + camera.radius * 3);
+
+    gl.enable(gl.DEPTH_TEST);
+    // Back faces are hidden, as in the app, so a room can be seen into from outside.
+    gl.enable(gl.CULL_FACE);
+    const viewProjection = multiply(projection, view);
+    if (skin) {
+      gl.useProgram(photoProgram);
+      gl.uniformMatrix4fv(gl.getUniformLocation(photoProgram, "uViewProjection"), false, viewProjection);
+      gl.uniformMatrix4fv(gl.getUniformLocation(photoProgram, "uView"), false, view);
+      gl.uniform4fv(gl.getUniformLocation(photoProgram, "uPlace"), [0, 0, 0, 0]);
+      gl.uniform1i(gl.getUniformLocation(photoProgram, "uTexture"), 0);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindVertexArray(skin.vao);
+      for (const part of skin.parts) {
+        gl.bindTexture(gl.TEXTURE_2D, part.texture);
+        gl.drawElements(gl.TRIANGLES, part.count, gl.UNSIGNED_INT, part.first * 4);
+      }
+    } else {
+      gl.useProgram(program);
+      gl.uniformMatrix4fv(gl.getUniformLocation(program, "uViewProjection"), false, viewProjection);
+      gl.uniformMatrix4fv(gl.getUniformLocation(program, "uView"), false, view);
+      gl.uniform1f(gl.getUniformLocation(program, "uAlpha"), 1);
+      gl.uniform1f(gl.getUniformLocation(program, "uFlat"), 0);
+      gl.bindVertexArray(vao);
+      gl.drawElements(gl.TRIANGLES, indexCount, gl.UNSIGNED_INT, 0);
+    }
+    gl.bindVertexArray(null);
+    drawOverlay(viewProjection, view, width, height);
+  }
+
+  // ----- controls -----
+  const pointers = new Map();
+  let pinch = 0;
+  function orbit(dx, dy) {
+    camera.yaw -= dx * 0.008;
+    camera.pitch = Math.max(-1.5, Math.min(1.5, camera.pitch + dy * 0.008));
+  }
+  function pan(dx, dy) {
+    const scale = camera.distance * Math.tan(FOV / 2) * 2 / Math.max(canvas.clientHeight, 1);
+    const sy = Math.sin(camera.yaw), cy = Math.cos(camera.yaw), sp = Math.sin(camera.pitch), cp = Math.cos(camera.pitch);
+    const right = [cy, 0, -sy], up = [-sp * sy, cp, -sp * cy];
+    for (let k = 0; k < 3; k++) camera.target[k] += (-dx * right[k] + dy * up[k]) * scale;
+  }
+  function zoom(factor) {
+    camera.distance = Math.max(camera.radius * 0.05, Math.min(camera.radius * 40, camera.distance * factor));
+  }
+  canvas.addEventListener("pointerdown", (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button });
+    pinch = 0;
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    const previous = pointers.get(e.pointerId);
+    if (!previous) return;
+    const dx = e.clientX - previous.x, dy = e.clientY - previous.y;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: previous.button });
+    if (pointers.size === 1) {
+      if (previous.button === 2 || e.shiftKey) pan(dx, dy); else orbit(dx, dy);
+    } else if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      const spread = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinch > 0 && spread > 0) zoom(pinch / spread);
+      pinch = spread;
+      pan(dx / 2, dy / 2);
+    }
+    invalidate();
+  });
+  for (const type of ["pointerup", "pointercancel"]) canvas.addEventListener(type, (e) => { pointers.delete(e.pointerId); pinch = 0; });
+  canvas.addEventListener("wheel", (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.0015)); invalidate(); }, { passive: false });
+  canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+  window.addEventListener("resize", invalidate);
+
+  return {
+    async load(capture) {
+      const token = ++loadToken;
+      release();
+      if (gl) releaseOverlay();
+      invalidate();
+      if (!gl) { message("This browser does not support WebGL 2, which the 3D view needs. You can still download the model."); return; }
+      message("Loading model…");
+      try {
+        if (!program) setup();
+        const response = await fetch(withKey("/model/" + capture.id));
+        if (!response.ok) throw new Error("The phone returned " + response.status);
+        const mesh = parsePLY(await response.arrayBuffer());
+        if (token !== loadToken) return;
+        upload(mesh);
+        message("");
+        // The photo texture is extra: the scan shows in per-point colour until it arrives.
+        if (capture.texturePages > 0) loadSkin(capture, mesh, token);
+        // Measurements and items are extra: the model still shows if they cannot be fetched.
+        try {
+          const extra = await fetch(withKey("/annotations/" + capture.id));
+          if (extra.ok && token === loadToken) setOverlay(await extra.json(), capture.id);
+        } catch (error) { /* keep the plain model */ }
+      } catch (error) {
+        if (token === loadToken) message("Could not show this model: " + error.message);
+      }
+    },
+    clear() { loadToken++; if (gl) { release(); releaseOverlay(); invalidate(); } message(""); },
+    setSizes(on) { showSizes = on; invalidate(); },
+    reset() { if (camera.home) { Object.assign(camera, { ...camera.home, target: camera.home.target.slice() }); invalidate(); } },
+  };
+})();
+
+// ---------- wiring ----------
+$("back").addEventListener("click", () => { location.hash = ""; });
+$("reset").addEventListener("click", () => viewer.reset());
+$("sizes").addEventListener("click", (event) => {
+  const on = !event.currentTarget.classList.contains("on");
+  event.currentTarget.classList.toggle("on", on);
+  event.currentTarget.setAttribute("aria-pressed", String(on));
+  viewer.setSizes(on);
+});
+$("gateForm").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const code = $("gateInput").value.trim().toLowerCase();
+  if (code) location.search = "?k=" + encodeURIComponent(code);
+});
+window.addEventListener("hashchange", route);
+
+(async function start() {
+  if (!(await loadLibrary())) return;
+  route();
+  // Pick up new scans without a manual refresh while the library is on screen.
+  pollTimer = setInterval(async () => {
+    if ($("library").hidden) return;
+    const before = JSON.stringify(captures.map((c) => [c.id, c.name]));
+    if (await loadLibrary() && before !== JSON.stringify(captures.map((c) => [c.id, c.name]))) renderGrid();
+  }, 6000);
+})();
+</script>
+</body>
+</html>
